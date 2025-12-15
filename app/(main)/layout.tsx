@@ -12,7 +12,7 @@ export default function MainLayout({
             {/* Main Content Area */}
             {/* Mobile: Padded bottom for nav, centered width */}
             {/* Desktop: Padded left for sidebar, limited width content */}
-            <main className="flex-1 w-full max-w-md md:max-w-6xl mx-auto p-4 md:p-8 pb-32 md:pb-8 md:pl-72 transition-all duration-300">
+            <main className="flex-1 w-full max-w-[1600px] mx-auto p-4 md:p-6 pb-32 md:pb-8 md:pl-72 transition-all duration-300">
                 {children}
             </main>
         </div>

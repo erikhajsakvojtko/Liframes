@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, Phone, Mail, MapPin, Calendar, Gift, Plus, Trash2, Edit2 } from "lucide-react"
+import { ArrowLeft, Phone, Mail, MapPin, Calendar, Gift, Plus, Trash2, Edit2, Clock } from "lucide-react"
 import Link from "next/link"
 import { format } from "date-fns"
 import { useState } from "react"
@@ -143,15 +143,31 @@ export default function ContactDetailPage() {
                                 </div>
                             </>
                         )}
+                        {contact.last_contact && (
+                            <>
+                                <Separator className="bg-white/10" />
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    <Clock className="h-3 w-3" />
+                                    <span>Last contacted: {format(new Date(contact.last_contact), "MMM d, yyyy h:mm a")}</span>
+                                </div>
+                            </>
+                        )}
                     </CardContent>
                 </Card>
 
                 {/* Interests & Gifts */}
                 <Card className="bg-white/5 dark:bg-black/20 backdrop-blur-xl border border-white/10">
                     <CardContent className="p-4 space-y-4">
-                        <div className="flex items-center gap-2">
-                            <Gift className="h-4 w-4 text-purple-400" />
-                            <h3 className="font-medium text-sm">Interests & Gift Ideas</h3>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Gift className="h-4 w-4 text-purple-400" />
+                                <h3 className="font-medium text-sm">Interests & Gift Ideas</h3>
+                            </div>
+                            <Button size="sm" variant="secondary" onClick={() => {
+                                updateMutation.mutate({ last_contact: new Date().toISOString() })
+                            }}>
+                                Log Interaction
+                            </Button>
                         </div>
 
                         <div className="flex flex-wrap gap-2">

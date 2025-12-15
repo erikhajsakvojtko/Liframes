@@ -29,9 +29,20 @@ export async function updateSession(request: NextRequest) {
         }
     )
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser()
+
+    // Safely get user
+    let user = null
+    try {
+        const { data, error } = await supabase.auth.getUser()
+        if (error) {
+            // console.error("Middleware auth error:", error)
+        }
+        user = data?.user ?? null
+    } catch (e) {
+        console.error("Middleware unexpected error:", e)
+        // If auth fails, proceed as logged out
+    }
+
 
     // Protected routes logic
     // Allow interaction with auth endpoints and public assets
@@ -48,6 +59,9 @@ export async function updateSession(request: NextRequest) {
         !request.nextUrl.pathname.startsWith('/login') &&
         !request.nextUrl.pathname.startsWith('/register')
     ) {
+        if (request.nextUrl.pathname.startsWith('/api/') && !request.nextUrl.pathname.startsWith('/api/auth')) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+        }
         const url = request.nextUrl.clone()
         url.pathname = '/login'
         return NextResponse.redirect(url)

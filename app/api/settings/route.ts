@@ -2,36 +2,38 @@ import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    try {
+        const supabase = await createClient()
+        const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    if (authError || !user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const { data, error } = await supabase
-        .from("profiles")
-        .select("goal_calories, goal_protein, goal_carbs, goal_fat")
-        .eq("id", user.id)
-        .single()
-
-    if (error) {
-        // If profile doesn't exist for some reason, return defaults or 404
-        // But trigger should handle it. 
-        if (error.code === 'PGRST116') { // Not found
-            // Maybe just return defaults if profile missing? Or error?
-            // Let's return defaults mock
-            return NextResponse.json({
-                goal_calories: 2500,
-                goal_protein: 180,
-                goal_carbs: 250,
-                goal_fat: 80
-            })
+        if (authError || !user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
         }
-        return NextResponse.json({ error: error.message }, { status: 500 })
-    }
 
-    return NextResponse.json(data)
+        const { data, error } = await supabase
+            .from("profiles")
+            .select("goal_calories, goal_protein, goal_carbs, goal_fat, enabled_features")
+            .eq("id", user.id)
+            .single()
+
+        if (error) {
+            if (error.code === 'PGRST116') {
+                return NextResponse.json({
+                    goal_calories: 2500,
+                    goal_protein: 180,
+                    goal_carbs: 250,
+                    goal_fat: 80,
+                    enabled_features: ["analytics", "finance", "people", "vault", "habits", "nutrition", "workout", "sleep", "vehicles", "properties"]
+                })
+            }
+            return NextResponse.json({ error: error.message }, { status: 500 })
+        }
+
+        return NextResponse.json(data)
+    } catch (err: any) {
+        console.error("API Error:", err)
+        return NextResponse.json({ error: "Internal Server Error", details: err.message }, { status: 500 })
+    }
 }
 
 export async function POST(request: Request) {
@@ -44,16 +46,16 @@ export async function POST(request: Request) {
 
     try {
         const json = await request.json()
-        const { goal_calories, goal_protein, goal_carbs, goal_fat } = json
+        const { goal_calories, goal_protein, goal_carbs, goal_fat, enabled_features } = json
+
+        const updateData: any = {
+            goal_calories, goal_protein, goal_carbs, goal_fat
+        }
+        if (enabled_features) updateData.enabled_features = enabled_features
 
         const { data, error } = await supabase
             .from("profiles")
-            .update({
-                goal_calories,
-                goal_protein,
-                goal_carbs,
-                goal_fat
-            })
+            .update(updateData)
             .eq("id", user.id)
             .select()
             .single()

@@ -20,7 +20,8 @@ export default function SettingsPage() {
             goal_calories: 2500,
             goal_protein: 180,
             goal_carbs: 250,
-            goal_fat: 80
+            goal_fat: 80,
+            enabled_features: ["analytics", "finance", "people", "vault", "habits", "nutrition", "workout", "sleep"]
         }
     })
 
@@ -60,7 +61,8 @@ export default function SettingsPage() {
             goal_calories: Number(data.goal_calories),
             goal_protein: Number(data.goal_protein),
             goal_carbs: Number(data.goal_carbs),
-            goal_fat: Number(data.goal_fat)
+            goal_fat: Number(data.goal_fat),
+            enabled_features: data.enabled_features
         })
     }
 
@@ -71,7 +73,7 @@ export default function SettingsPage() {
             <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">Settings</h1>
 
             <form onSubmit={handleSubmit(onSubmit)}>
-                <Card>
+                <Card className="mb-6">
                     <CardHeader>
                         <CardTitle>Nutrition Goals</CardTitle>
                         <CardDescription>Set your daily macro targets</CardDescription>
@@ -95,6 +97,38 @@ export default function SettingsPage() {
                                 <Input type="number" {...register("goal_fat")} />
                             </div>
                         </div>
+                    </CardContent>
+                </Card>
+
+                <Card className="mb-6">
+                    <CardHeader>
+                        <CardTitle>Display Settings</CardTitle>
+                        <CardDescription>Choose which Frames to show in your navigation</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {[
+                                { id: "track", label: "Track (Health)" },
+                                { id: "analytics", label: "Analytics" },
+                                { id: "people", label: "People" },
+                                { id: "vault", label: "Vault" },
+                                { id: "finance", label: "Finance" },
+                                { id: "vehicles", label: "Vehicles" },
+                                { id: "properties", label: "Properties" },
+                            ].map((feat) => (
+                                <div key={feat.id} className="flex items-center space-x-3 p-3 rounded-lg border border-white/5 bg-white/5">
+                                    <input
+                                        type="checkbox"
+                                        value={feat.id}
+                                        {...register("enabled_features")}
+                                        className="h-5 w-5 rounded border-white/20 bg-black/50 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-0"
+                                    />
+                                    <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                        {feat.label}
+                                    </label>
+                                </div>
+                            ))}
+                        </div>
 
                         <div className="pt-4">
                             <Button type="submit" className="w-full" disabled={mutation.isPending}>
@@ -106,6 +140,31 @@ export default function SettingsPage() {
                 </Card>
             </form>
 
+            {/* Experimental Features */}
+            <Card className="mb-6 border-dashed border-amber-500/20 bg-amber-500/5">
+                <CardHeader>
+                    <CardTitle className="text-amber-500">Experimental Features</CardTitle>
+                    <CardDescription>Features that are currently in development.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between p-3 rounded-lg border border-white/5 bg-white/5">
+                        <div className="space-y-1">
+                            <div className="font-medium">Custom Frame Builder</div>
+                            <div className="text-xs text-muted-foreground">Create your own tracking modules</div>
+                        </div>
+                        <Button
+                            variant="secondary"
+                            onClick={() => router.push("/frames/new")}
+                            disabled
+                            className="opacity-50 cursor-not-allowed"
+                            title="Work in Progress"
+                        >
+                            Coming Soon
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
             <Button variant="danger" className="w-full" onClick={() => {
                 // Sign out logic could go here
                 // For now just refresh
@@ -113,6 +172,6 @@ export default function SettingsPage() {
             }}>
                 Sign Out
             </Button>
-        </div>
+        </div >
     )
 }

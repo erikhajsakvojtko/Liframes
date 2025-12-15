@@ -2,44 +2,49 @@ import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
-    const supabase = await createClient()
-    const { searchParams } = new URL(request.url)
-    const search = searchParams.get("search")
+    try {
+        const supabase = await createClient()
+        const { searchParams } = new URL(request.url)
+        const search = searchParams.get("search")
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+        const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    if (authError || !user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        if (authError || !user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        }
+
+        let query = supabase
+            .from("contacts")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("name", { ascending: true })
+
+        if (search) {
+            query = query.ilike("name", `%${search}%`)
+        }
+
+        const { data, error } = await query
+
+        if (error) {
+            return NextResponse.json({ error: error.message }, { status: 500 })
+        }
+
+        return NextResponse.json(data)
+    } catch (err: any) {
+        console.error("Contacts API GET Error:", err)
+        return NextResponse.json({ error: "Internal Server Error", details: err.message }, { status: 500 })
     }
-
-    let query = supabase
-        .from("contacts")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("name", { ascending: true })
-
-    if (search) {
-        query = query.ilike("name", `%${search}%`)
-    }
-
-    const { data, error } = await query
-
-    if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json(data)
 }
 
 export async function POST(request: Request) {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-
-    if (authError || !user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
     try {
+        const supabase = await createClient()
+        const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+        if (authError || !user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        }
+
         const json = await request.json()
         const { name, relationship, birthday, email, phone, address, notes, interests } = json
 
@@ -82,7 +87,8 @@ export async function POST(request: Request) {
         }
 
         return NextResponse.json(data)
-    } catch (e) {
-        return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+    } catch (e: any) {
+        console.error("Contacts API POST Error:", e)
+        return NextResponse.json({ error: e.message || "Invalid request body" }, { status: 400 })
     }
 }

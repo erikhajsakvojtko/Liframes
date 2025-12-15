@@ -2,35 +2,40 @@ import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
-    const supabase = await createClient()
-    const { searchParams } = new URL(request.url)
-    const date = searchParams.get("date")
+    try {
+        const supabase = await createClient()
+        const { searchParams } = new URL(request.url)
+        const date = searchParams.get("date")
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+        const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    if (authError || !user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        if (authError || !user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        }
+
+        let query = supabase
+            .from("sleep_logs")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("date", { ascending: false })
+
+        if (date) {
+            query = query.eq("date", date)
+        } else {
+            query = query.limit(7) // Default to last 7 entries
+        }
+
+        const { data, error } = await query
+
+        if (error) {
+            return NextResponse.json({ error: error.message }, { status: 500 })
+        }
+
+        return NextResponse.json(data)
+    } catch (err: any) {
+        console.error("Sleep API GET Error:", err)
+        return NextResponse.json({ error: "Internal Server Error", details: err.message }, { status: 500 })
     }
-
-    let query = supabase
-        .from("sleep_logs")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("date", { ascending: false })
-
-    if (date) {
-        query = query.eq("date", date)
-    } else {
-        query = query.limit(7) // Default to last 7 entries
-    }
-
-    const { data, error } = await query
-
-    if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json(data)
 }
 
 export async function POST(request: Request) {
@@ -89,29 +94,34 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-    const supabase = await createClient()
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get("id")
+    try {
+        const supabase = await createClient()
+        const { searchParams } = new URL(request.url)
+        const id = searchParams.get("id")
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+        const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    if (authError || !user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        if (authError || !user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        }
+
+        if (!id) {
+            return NextResponse.json({ error: "Missing id" }, { status: 400 })
+        }
+
+        const { error } = await supabase
+            .from("sleep_logs")
+            .delete()
+            .eq("id", id)
+            .eq("user_id", user.id)
+
+        if (error) {
+            return NextResponse.json({ error: error.message }, { status: 500 })
+        }
+
+        return NextResponse.json({ success: true })
+    } catch (err: any) {
+        console.error("Sleep API DELETE Error:", err)
+        return NextResponse.json({ error: "Internal Server Error", details: err.message }, { status: 500 })
     }
-
-    if (!id) {
-        return NextResponse.json({ error: "Missing id" }, { status: 400 })
-    }
-
-    const { error } = await supabase
-        .from("sleep_logs")
-        .delete()
-        .eq("id", id)
-        .eq("user_id", user.id)
-
-    if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json({ success: true })
 }
